@@ -363,7 +363,6 @@
           <span id="human-rank-pill" class="hidden text-[11px] px-2 py-0.5 rounded brass-plate font-semibold"></span>
           <span id="human-remain-count" class="text-xs text-[#b8cec2]">残り 13 枚</span>
           <span id="human-total-points" class="text-[11px] text-[#f2d47e]">累計 0円</span>
-          <span id="human-wallet-coins" class="text-[11px] text-[#d9bd72]">所持コイン 0円</span>
           <span id="human-pass-indicator" class="hidden rounded-full border border-sky-300/70 bg-sky-950/80 px-2 py-0.5 text-[10px] font-bold tracking-wide text-sky-100">PASS · パス</span>
           <span id="human-guide-text" class="text-[11px] sm:text-xs text-[#ebd286] font-medium truncate ml-1"></span>
         </div>
@@ -405,7 +404,7 @@
       </div>
       <p id="coin-save-status" class="hidden mb-2 text-center text-xs font-medium text-[#8a2820]" role="status"></p>
       <button id="retry-coin-save" onclick="retryCoinAwardSave()" class="hidden w-full mb-3 rounded border border-[#9e7822] px-3 py-2 text-xs font-bold text-[#69460e] hover:bg-[#efe1be]">
-        コイン保存を再試行
+        円残高への保存を再試行
       </button>
 
       <div id="result-exchange-note" class="bg-[#e4d7b8]/70 border border-[#bda574] rounded-lg p-3 text-xs text-[#3d2d19] leading-relaxed mb-5">
@@ -489,12 +488,11 @@
       <p class="text-xs tracking-[.22em] text-[#d9bd72]">CLASSIC LOUNGE · ONLINE</p>
       <h2 id="lobby-title" class="serif-jp mt-1 text-2xl font-bold text-[#f5e7c6]">友達と集まる</h2>
       <p id="lobby-status" class="mt-2 text-sm text-[#e0d8c8]">Firebaseに接続しています…</p>
-      <p id="account-coin-balance" class="mt-2 text-sm font-bold text-[#f2d47e]">所持コイン 0円</p>
       <div class="mt-3 rounded-lg border border-white/10 bg-black/20 p-3">
         <p class="text-xs text-[#d8cfba]">共通ポイント（全ゲーム共通）</p>
         <p id="shared-wallet-balance" class="mt-1 text-sm font-bold text-[#f2d47e]">未接続</p>
         <button id="shared-wallet-login" type="button" class="mt-2 rounded border border-[#b49a5c]/60 px-3 py-1.5 text-xs text-[#f1e4c4]">Googleアカウントを接続</button>
-        <p id="shared-wallet-status" class="mt-1 text-[10px] text-[#bdb49f]" role="status">共通ポイントの読み取り専用接続です。既存コインとは別管理です。</p>
+        <p id="shared-wallet-status" class="mt-1 text-[10px] text-[#bdb49f]" role="status">3ゲーム共通の円残高です。</p>
       </div>
       <div id="lobby-setup" class="mt-5 space-y-4">
         <label class="block text-sm text-[#e4d7b8]">あなたの名前<input id="lobby-name" class="lobby-input mt-1" maxlength="12" value="プレイヤー"></label>
@@ -510,7 +508,7 @@
         <label class="mt-4 block text-sm text-[#e4d7b8]">対局する局数（1〜20局）
           <input id="lobby-round-limit" class="lobby-input mt-1" type="number" min="1" max="20" step="1" value="4">
         </label>
-        <p id="lobby-round-points" class="mt-1 text-[11px] text-[#bdb49f]">対局コインは局ごとアカウントに自動保存：1位 10,000円、2位 5,000円、3位 3,000円、4位 1,000円（換金なし）</p>
+      <p id="lobby-round-points" class="mt-1 text-[11px] text-[#bdb49f]">対局報酬は局ごとに共通円残高へ保存：1位 10,000円、2位 5,000円、3位 3,000円、4位 1,000円（換金なし）</p>
         <p id="lobby-game-note" class="mt-4 rounded border border-[#8c7443]/40 bg-black/20 p-3 text-xs leading-5 text-[#d8cfba]">2人以上が準備できたら、親が対局を開始できます。空席はCPUが入ります。</p>
         <div class="mt-4 flex gap-2"><button id="lobby-ready" class="lobby-action flex-1">準備する</button><button id="lobby-start" class="lobby-secondary hidden">対局開始</button><button id="lobby-leave" class="lobby-secondary">退出</button></div>
       </div>

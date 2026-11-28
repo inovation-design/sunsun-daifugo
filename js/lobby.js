@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, get, set, update, remove, onValue, onDisconnect, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
-import { observeSharedAccount, signInToSharedAccount, observeSharedBalance, recordSharedAward, migrateLegacyBalance, mountEmailAuthControls } from './shared-wallet.js';
+import { observeSharedAccount, signInToSharedAccount, observeSharedBalance, recordSharedAward, mountEmailAuthControls } from './shared-wallet.js';
 
 const DEFAULT_ROUND_LIMIT = 4;
 const MAX_ROUND_LIMIT = 20;
@@ -17,7 +17,6 @@ let activeLobby = null, gameAttached = false;
 let gamePublicReady = false, gameHandReady = false;
 let launchPending = false;
 let hostActionQueue = Promise.resolve();
-let unsubscribeCoinLedger = null;
 let unsubscribeSharedBalance = null;
 let sharedAccount = null;
 
@@ -54,28 +53,6 @@ function enableOfflineSolo() {
   $('lobby-solo').textContent = 'オフラインで一人用を遊ぶ（コイン保存なし）';
 }
 
-function watchCoinLedger(uid) {
-  if (unsubscribeCoinLedger) unsubscribeCoinLedger();
-  unsubscribeCoinLedger = onValue(ref(db, `accounts/${uid}/coinLedger`), (snapshot) => {
-    let balance = 0;
-    snapshot.forEach((roomSnapshot) => {
-      roomSnapshot.forEach((matchSnapshot) => {
-        matchSnapshot.forEach((roundSnapshot) => {
-          balance += Number(roundSnapshot.child('amount').val()) || 0;
-        });
-      });
-    });
-    const text = `共通台帳の旧コイン ${formatYen(balance)}`;
-    $('account-coin-balance').textContent = text;
-    $('human-wallet-coins').textContent = text;
-    const sharedUid = localStorage.getItem('sunsunSharedUid');
-    if (sharedUid && balance > 0) {
-      migrateLegacyBalance(sharedUid, 'migration_daifugo_v1', balance, 'daifugo')
-        .catch((e) => showError(`大富豪の既存コインを移行できませんでした: ${e.message}`));
-    }
-  }, (e) => showError(firebaseMessage(e)));
-}
-
 function validConfig() {
   return firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.databaseURL?.startsWith('https://');
 }
@@ -99,7 +76,6 @@ async function initialize() {
     onAuthStateChanged(auth, (currentUser) => {
       if (!currentUser) return;
       user = currentUser;
-      watchCoinLedger(user.uid);
       $('lobby-solo').disabled = false;
       $('lobby-solo').textContent = 'ロビーを閉じて一人用で遊ぶ';
       status.textContent = 'オンライン接続済み。ルームを作成するか、コードで参加できます。';
@@ -415,20 +391,12 @@ const api = {
     if (!Number.isInteger(round) || round < 1 || round > MAX_ROUND_LIMIT || ![1000, 3000, 5000, 10000].includes(amount)) {
       return Promise.reject(new Error('コインの獲得額が不正です。'));
     }
-    const awardRef = ref(db, `accounts/${playerUid}/coinLedger/${context.roomCode}/${context.matchId}/${round}`);
-    const legacySave = runTransaction(awardRef, (current) => current === null ? {
-      amount,
-      roomCode: context.roomCode,
-      matchId: String(context.matchId),
-      round: String(round),
-      awardedAt: Date.now(),
-    } : undefined, { applyLocally: false });
     const sharedUid = localStorage.getItem('sunsunSharedUid');
-    if (!sharedUid) return legacySave;
+    if (!sharedUid) return Promise.reject(new Error('共通アカウントにログインしてください。'));
     const transactionId = `daifugo_${context.roomCode}_${context.matchId}_${round}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 180);
-    return Promise.all([legacySave, recordSharedAward(sharedUid, transactionId, amount, 'daifugo', {
+    return recordSharedAward(sharedUid, transactionId, amount, 'daifugo', {
       roomCode: context.roomCode, matchId: String(context.matchId), round,
-    })]);
+    });
   },
   publish(publicState, privateHands) {
     const { roomCode: code } = api.context || {};
