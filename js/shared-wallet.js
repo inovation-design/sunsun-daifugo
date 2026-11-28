@@ -57,30 +57,52 @@ export async function linkEmailPasswordToCurrentAccount(email, password) {
 
 export function mountEmailAuthControls(googleButton, statusEl) {
   if (!googleButton || googleButton.parentElement.querySelector('[data-email-auth]')) return;
+  if (!document.getElementById('sunsun-auth-style')) {
+    const style = document.createElement('style');
+    style.id = 'sunsun-auth-style';
+    style.textContent = `.sunsun-auth{margin-top:14px;padding:16px;border:1px solid rgba(210,184,122,.25);border-radius:14px;background:rgba(5,12,9,.34);color:inherit}.sunsun-auth__title{margin:0 0 4px;font-size:14px;font-weight:750}.sunsun-auth__hint{margin:0 0 14px;opacity:.72;font-size:11px;line-height:1.6}.sunsun-auth__tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:14px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.22)}.sunsun-auth__tab{padding:8px;border:0;border-radius:7px;background:transparent;color:inherit;opacity:.68;font:inherit;font-size:12px;cursor:pointer}.sunsun-auth__tab[aria-selected=true]{background:rgba(220,190,120,.18);opacity:1;font-weight:700}.sunsun-auth__label{display:block;margin:10px 0 5px;font-size:11px;font-weight:650}.sunsun-auth__input{width:100%;min-height:42px;padding:9px 11px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:rgba(0,0,0,.27);color:inherit;font:inherit;font-size:13px;box-sizing:border-box}.sunsun-auth__input:focus{outline:2px solid rgba(225,197,127,.6);outline-offset:1px}.sunsun-auth__password{display:flex;gap:7px}.sunsun-auth__password .sunsun-auth__input{flex:1;min-width:0}.sunsun-auth__show,.sunsun-auth__link{border:1px solid rgba(255,255,255,.16);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}.sunsun-auth__show{padding:0 10px}.sunsun-auth__submit{width:100%;min-height:42px;margin-top:14px;border:0;border-radius:9px;background:linear-gradient(180deg,#e6cf91,#c3a75f);color:#1a1710;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.sunsun-auth__submit:disabled{opacity:.55;cursor:wait}.sunsun-auth__links{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}.sunsun-auth__links summary{cursor:pointer;font-size:11px;opacity:.8}.sunsun-auth__link{margin:9px 5px 0 0;padding:7px 9px}.sunsun-auth__error{min-height:1em;margin:10px 0 0;color:#f0b8a9;font-size:11px;line-height:1.5}`;
+    document.head.append(style);
+  }
   const box = document.createElement('div');
   box.dataset.emailAuth = 'true';
-  box.className = 'mt-2 grid gap-2';
-  box.innerHTML = '<input type="email" autocomplete="email" placeholder="メールアドレス" aria-label="メールアドレス"><input type="password" autocomplete="current-password" placeholder="パスワード（6文字以上）" aria-label="パスワード"><div class="flex flex-wrap gap-2"><button type="button" data-action="login">メールでログイン</button><button type="button" data-action="create">新規登録</button><button type="button" data-action="link-email">Googleにパスワードを追加</button><button type="button" data-action="link-google">メールアカウントにGoogleを連携</button></div>';
-  box.querySelectorAll('input').forEach((input) => { input.className = 'rounded bg-black/30 px-2 py-1.5 text-xs text-current'; });
-  box.querySelectorAll('button').forEach((button) => { button.className = 'rounded border border-white/15 px-2.5 py-1 text-[10px] text-current'; });
+  box.className = 'sunsun-auth';
+  box.innerHTML = '<h3 class="sunsun-auth__title">メールアドレスで続ける</h3><p class="sunsun-auth__hint">メールとパスワードで共通アカウントを作成・利用できます。</p><div class="sunsun-auth__tabs" role="tablist"><button type="button" class="sunsun-auth__tab" role="tab" data-mode="create" aria-selected="true">新規登録</button><button type="button" class="sunsun-auth__tab" role="tab" data-mode="login" aria-selected="false">ログイン</button></div><label class="sunsun-auth__label" for="sunsun-auth-email">メールアドレス</label><input id="sunsun-auth-email" class="sunsun-auth__input" type="email" autocomplete="email" placeholder="name@example.com"><label class="sunsun-auth__label" for="sunsun-auth-password">パスワード</label><div class="sunsun-auth__password"><input id="sunsun-auth-password" class="sunsun-auth__input" type="password" autocomplete="new-password" minlength="6" placeholder="6文字以上"><button class="sunsun-auth__show" type="button" data-action="show-password" aria-pressed="false">表示</button></div><button class="sunsun-auth__submit" type="button" data-action="submit">アカウントを作成</button><details class="sunsun-auth__links"><summary>Googleとメールのログインを連携</summary><button class="sunsun-auth__link" type="button" data-action="link-email">Googleにパスワードを追加</button><button class="sunsun-auth__link" type="button" data-action="link-google">メールアカウントにGoogleを連携</button></details><p class="sunsun-auth__error" data-auth-error role="status" aria-live="polite"></p>';
   googleButton.insertAdjacentElement('afterend', box);
-  const [emailInput, passwordInput] = box.querySelectorAll('input');
+  const emailInput = box.querySelector('#sunsun-auth-email');
+  const passwordInput = box.querySelector('#sunsun-auth-password');
+  const submitButton = box.querySelector('[data-action="submit"]');
+  const errorEl = box.querySelector('[data-auth-error]');
+  let mode = 'create';
+  box.querySelectorAll('[data-mode]').forEach((tab) => tab.addEventListener('click', () => {
+    mode = tab.dataset.mode;
+    box.querySelectorAll('[data-mode]').forEach((item) => item.setAttribute('aria-selected', String(item === tab)));
+    submitButton.textContent = mode === 'create' ? 'アカウントを作成' : 'ログイン';
+    passwordInput.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
+    errorEl.textContent = '';
+  }));
   const run = async (action) => {
     const email = emailInput.value.trim(), password = passwordInput.value;
+    errorEl.textContent = '';
     try {
-      if (!email || !password) throw new Error('メールアドレスとパスワードを入力してください。');
-      if (action === 'login') await signInWithEmailAccount(email, password);
-      else if (action === 'create') await createEmailAccount(email, password);
+      if (action !== 'link-google' && (!email || !password)) throw new Error('メールアドレスとパスワードを入力してください。');
+      if (action === 'login' || (action === 'submit' && mode === 'login')) await signInWithEmailAccount(email, password);
+      else if (action === 'create' || (action === 'submit' && mode === 'create')) await createEmailAccount(email, password);
       else if (action === 'link-email') await linkEmailPasswordToCurrentAccount(email, password);
       else await linkGoogleToCurrentAccount();
       statusEl.textContent = 'アカウントを接続しました。共通残高を更新しています。';
     } catch (error) {
       const messages = { 'auth/operation-not-allowed': 'Firebase Consoleでメール／パスワード認証を有効にしてください。', 'auth/email-already-in-use': 'このメールは登録済みです。ログインするか、既存アカウントへ連携してください。', 'auth/weak-password': 'パスワードは6文字以上にしてください。', 'auth/credential-already-in-use': 'この認証情報は別のアカウントに登録済みです。' };
-      statusEl.textContent = messages[error.code] || error.message || '認証できませんでした。';
+      errorEl.textContent = messages[error.code] || error.message || '認証できませんでした。';
     }
   };
-  box.querySelector('[data-action="login"]').addEventListener('click', () => run('login'));
-  box.querySelector('[data-action="create"]').addEventListener('click', () => run('create'));
+  submitButton.addEventListener('click', () => run('submit'));
+  [emailInput, passwordInput].forEach((input) => input.addEventListener('keydown', (event) => { if (event.key === 'Enter') run('submit'); }));
+  box.querySelector('[data-action="show-password"]').addEventListener('click', (event) => {
+    const visible = passwordInput.type === 'password';
+    passwordInput.type = visible ? 'text' : 'password';
+    event.currentTarget.textContent = visible ? '隠す' : '表示';
+    event.currentTarget.setAttribute('aria-pressed', String(visible));
+  });
   box.querySelector('[data-action="link-email"]').addEventListener('click', () => run('link-email'));
   box.querySelector('[data-action="link-google"]').addEventListener('click', () => run('link-google'));
 }
