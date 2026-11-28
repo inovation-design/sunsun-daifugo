@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, get, set, update, remove, onValue, onDisconnect, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
-import { observeSharedAccount, signInToSharedAccount, observeSharedBalance, recordSharedAward, migrateLegacyBalance } from './shared-wallet.js';
+import { observeSharedAccount, signInToSharedAccount, observeSharedBalance, recordSharedAward, migrateLegacyBalance, mountEmailAuthControls } from './shared-wallet.js';
 
 const DEFAULT_ROUND_LIMIT = 4;
 const MAX_ROUND_LIMIT = 20;
@@ -33,6 +33,7 @@ observeSharedAccount((account) => {
     $('shared-wallet-status').textContent = balance === null ? '共通ウォレットは未作成です。ポイント移行後に利用できます。' : '共通ウォレット残高（読み取り専用）';
   }, (e) => { label.textContent = '読み取り不可'; $('shared-wallet-status').textContent = firebaseMessage(e); });
 });
+mountEmailAuthControls($('shared-wallet-login'), $('shared-wallet-status'));
 $('shared-wallet-login').addEventListener('click', async () => {
   try {
     await signInToSharedAccount();
